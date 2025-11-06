@@ -1,0 +1,23 @@
+# Web Framework & Server
+fastapi
+uvicorn[standard]
+
+# RAG & LLMs
+langchain
+langchain-openai
+langchain-community
+ollama # Để dùng Ollama qua LangChain
+
+# Document Loaders
+pypdf
+python-docx
+
+# Vector DB Client
+qdrant-client
+
+# Embedding Models
+sentence-transformers
+
+# Frontend
+streamlit
+requests # Để Streamlit gọi API FastAPI
