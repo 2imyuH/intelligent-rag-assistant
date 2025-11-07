@@ -1,35 +1,35 @@
-from langchain.chains import RetrievalQA
-from langchain.vectorstores.base import VectorStoreRetriever
-from langchain.llms.base import LLM
-from langchain.prompts import PromptTemplate
+from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.output_parsers import StrOutputParser
+from langchain_core.language_models import LLM
+from langchain_core.runnables import RunnablePassthrough
+from langchain_core.vectorstores import VectorStoreRetriever
+
 
 def create_qa_chain(retriever: VectorStoreRetriever, llm: LLM):
     """
-    Tạo ra một chuỗi RetrievalQA để hỏi đáp.
+    Tạo chain QA theo chuẩn LangChain 1.x (không còn dùng RetrievalQA cũ)
     """
-    
-    # Tùy chỉnh prompt template (tùy chọn nhưng nên có)
-    template = """
-    Bạn là một trợ lý AI hữu ích. Chỉ sử dụng thông tin trong CONTEXT được cung cấp để trả lời câu hỏi.
-    Nếu bạn không biết câu trả lời, hãy nói rằng bạn không biết, đừng cố bịa ra câu trả lời.
+
+    # Prompt
+    prompt = ChatPromptTemplate.from_template("""
+    Bạn là một trợ lý AI hữu ích. 
+    Chỉ sử dụng thông tin trong CONTEXT được cung cấp để trả lời câu hỏi.
+    Nếu bạn không biết, hãy trả lời "Tôi không biết".
     Trả lời bằng tiếng Việt.
 
-    CONTEXT: {context}
+    CONTEXT:
+    {context}
 
-    QUESTION: {question}
+    QUESTION:
+    {question}
+    """)
 
-    ANSWER:
-    """
-    QA_PROMPT = PromptTemplate(
-        template=template, input_variables=["context", "question"]
+    # Chain = (truy vấn -> tìm context -> ghép prompt -> chạy LLM)
+    chain = (
+        {"context": retriever, "question": RunnablePassthrough()}
+        | prompt
+        | llm
+        | StrOutputParser()
     )
 
-    qa_chain = RetrievalQA.from_chain_type(
-        llm=llm,
-        chain_type="stuff", # "stuff" = nhồi tất cả context vào 1 prompt
-        retriever=retriever,
-        return_source_documents=True, # Trả về các chunks nguồn
-        chain_type_kwargs={"prompt": QA_PROMPT}
-    )
-    
-    return qa_chain
+    return chain
